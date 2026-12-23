@@ -1,16 +1,54 @@
 services:
   fluig:
+    hostname: fluig-app
+    container_name: fluig-app
+    restart: unless-stopped
     build:
       context: ./image
       dockerfile: Dockerfile
       args:
         FLUIG: ${FLUIG}
+        SERVER_NAME: 127.0.0.1
         TZ: ${TZ}
-        NODE: ${INSTALL_NODE}
-        SOLR: ${INSTALL_SOLR}
+        NODE_INSTALL: ${NODE_INSTALL}
+        SOLR_INSTALL: ${SOLR_INSTALL}
         LS_TYPE: ${LS_TYPE}
-        LS_SERVER: ${LS_SERVER}
+        LS_HOST: ${LS_HOST}
         LS_PORT: ${LS_PORT}
+        DB_HOST: fluig-database
+        DB_DATABASE: ${DB_DATABASE}
+        DB_USER: ${DB_USER}
+        DB_PASSWORD: ${DB_PASSWORD}
+        SOLR_JDK: ${SOLR_JDK}
+        JAVA_XMS: ${JAVA_XMS}
+        JAVA_XMX: ${JAVA_XMX}
+        JAVA_OPTS: >
+          -XX:+UseG1GC
+          -Dfile.encoding=UTF-8
+          -Duser.timezone=${TZ}
+          -Djava.net.preferIPv4Stack=true
+          -Djava.rmi.server.hostname=127.0.0.1
+          -Djboss.bind.address=0.0.0.0
+          -Djboss.bind.address.management=0.0.0.0
+          -Dserver.url=http://127.0.0.1:8080
+          -Dserver.name=127.0.0.1
+          -Dfluig.host=127.0.0.1
+          -Dfluig.port=8080
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+        reservations:
+          memory: 3g
+    ulimits:
+      nofile:
+        soft: 65000
+        hard: 65000
+    logging:
+      driver: local
+      options:
+        max-size: 50m
+        max-file: 3
     volumes:
       - fluig-volume:/var/fluig-volume
     ports:
@@ -28,31 +66,45 @@ services:
 
   mysql:
     image: mysql:8
-    command: ['mysqld', '--character-set-server=utf8mb4', '--collation-server=utf8mb4_general_ci', '--lower_case_table_names=1', '--default_storage_engine=InnoDB']
+    hostname: fluig-database
+    container_name: fluig-database
+    command: [
+      'mysqld',
+      '--character-set-server=utf8mb4',
+      '--collation-server=utf8mb4_general_ci',
+      '--lower_case_table_names=1',
+      '--default_storage_engine=InnoDB',
+      '--default-time-zone=${TZ}'
+    ]
     ports:
       - 3306:3306
     environment:
-      MYSQL_ROOT_PASSWORD: 'rootpassword'
-      MYSQL_ROOT_HOST: "%"
-      MYSQL_DATABASE: 'fluig'
-      MYSQL_USER: 'fluig'
-      MYSQL_PASSWORD: 'fluigpassword'
+      MYSQL_ROOT_PASSWORD: $DB_ROOT_PASSWORD
+      MYSQL_ROOT_HOST: $DB_ROOT_HOST
+      MYSQL_DATABASE: $DB_DATABASE
+      MYSQL_USER: $DB_USER
+      MYSQL_PASSWORD: $DB_PASSWORD
+    restart: unless-stopped
     networks:
       - fluigNetwork
+    volumes:
+      - fluig-database:/var/lib/mysql
     healthcheck:
       test: mysqladmin ping -h 127.0.0.1 -u $$MYSQL_USER --password=$$MYSQL_PASSWORD
       interval: 15s
       timeout: 10s
       retries: 5
-      start_period: 30s
+      start_period: 60s
 
   emailsmtp:
     image: maildev/maildev:latest
+    container_name: fluig-mail
     environment:
       TZ: ${TZ}
     ports:
       - 1025:1025
       - 1080:1080
+    restart: unless-stopped
     networks:
       - fluigNetwork
 
@@ -62,3 +114,6 @@ networks:
 
 volumes:
   fluig-volume:
+    driver: local
+  fluig-database:
+    driver: local

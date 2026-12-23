@@ -4,7 +4,7 @@ Ambiente de desenvolvimento local do **Fluig 2.0.0** ou **Fluig 1.8.2** (TOTVS) 
 
 > O repositório **não contém** o instalador do Fluig. Ele deve ser baixado separadamente no portal TOTVS e extraído em `image/installer/` antes do build.
 
-Para o passo a passo completo de instalação, consulte [INSTALACAO.md](INSTALACAO.md).
+Para o passo a passo completo de instalação, consulte [INSTALLATION.md](INSTALLATION.md).
 
 ---
 
@@ -17,6 +17,10 @@ Para o passo a passo completo de instalação, consulte [INSTALACAO.md](INSTALAC
 ---
 
 ## Início rápido
+
+Copie o arquivo `.env.example` o renomeando para `.env`. Ex: `cp .env.example .env`.
+
+Altere as informações necessárias (versão do Fluig a ser instalada, por exemplo).
 
 ```bash
 # 1. Extraia o instalador do Fluig em image/installer/
@@ -32,6 +36,8 @@ docker compose logs -f fluig
 
 # 5. Acesse http://127.0.0.1:8080
 ```
+
+Alterações no `.env` exigem rebuild da imagem.
 
 ---
 
@@ -51,22 +57,6 @@ jdbc:mysql://localhost:3306/fluig?allowPublicKeyRetrieval=true&useSSL=false
 
 ---
 
-## Configuração (.env)
-
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `FLUIG` | `2.0` | Versão do Fluig que será instalada. Pode ser 2.0 ou 1.8 |
-| `TZ` | `America/Sao_Paulo` | Timezone do servidor |
-| `INSTALL_NODE` | `false` | Instala o módulo RealTime (Node.js) |
-| `INSTALL_SOLR` | `false` | Instala o indexador Solr |
-| `LS_TYPE` | `ls` | Indica o tipo do License Server. Pode ser ls ou partner |
-| `LS_SERVER` | `localhost` | Endereço do License Server |
-| `LS_PORT` | `5555` | Porta do License Server |
-
-Alterações no `.env` exigem rebuild da imagem.
-
----
-
 ## Comandos úteis
 
 ```bash
@@ -79,26 +69,21 @@ docker compose down
 # Shell dentro do container
 docker compose exec fluig bash
 
-# Log do WildFly (dentro do container do Fluig 2.0)
-tail -f /opt/fluig/appserver/standalone/log/server.log
-
-# Log do WildFly (dentro do container do Fluig 1.8.2)
-tail -f /opt/fluig/appserver/domain/servers/fluig1/log/server.log
-
-# Há um alias para o Log do WildFly (dentro do container)
-log
+# Log do Fluig
+docker compose logs -f fluig
 ```
 
 ---
 
 ## Dados persistentes
 
-Os dados ficam no volume Docker mapeado em `/var/fluig-volume`. Ao criar a empresa no WCMAdmin, use um subdiretório como `/var/fluig-volume/empresa001`.
+Os dados do Fluig ficam no volume Docker mapeado em `/var/fluig-volume`. Ao criar a empresa no WCMAdmin, use um subdiretório como `/var/fluig-volume/empresa001`.
 
 Para iniciar do zero após `docker compose down`:
 
 ```bash
 docker volume rm fluig-docker-dev_fluig-volume
+docker volume rm fluig-docker-dev_fluig-database
 ```
 
 ---

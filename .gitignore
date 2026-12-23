@@ -1,3 +1,4 @@
 image/installer/**/*
 ./claude/**/*
 installers
+.env
